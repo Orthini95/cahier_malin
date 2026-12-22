@@ -1,0 +1,36 @@
+CAHIER MALIN - SITE VITRINE
+===========================
+
+CONTENU
+- index.html : le site complet (un seul fichier, tout est dedans)
+- apk/Cahier-Malin.apk : l'application que les visiteurs téléchargent
+
+POUR METTRE EN LIGNE
+1. Envoie le dossier entier (index.html + dossier apk) sur ton hébergement
+   (Netlify, Vercel, Cloudflare Pages, ou ton hébergeur habituel).
+2. Garde la même structure : le bouton cherche apk/Cahier-Malin.apk.
+
+DANS LE PANNEAU PARAMETRES (pied de page, code 1234 par defaut)
+- Ajouter des apercus (captures d'ecran) depuis ton telephone : ils sont reduits tout seuls
+- Modifier les graphiques et tableaux d'exemple, ajouter des questions (FAQ), de vrais avis clients
+- Mettre une annonce en haut du site, le numero WhatsApp, l'e-mail, la version, le SHA-256, une video
+- Remplir les mentions legales (editeur, ville, hebergeur)
+
+POUR CHANGER LE NUMERO WHATSAPP, LA VERSION, LE PRIX, LES TEXTES
+1. Ouvre le site, descends tout en bas, clique sur "Paramètres".
+2. Code d'accès par défaut : 1234 (change-le dans la dernière case).
+3. Remplis les cases, puis clique "Appliquer sur cet appareil" pour voir le résultat.
+4. Pour publier pour tout le monde : clique "Télécharger le site mis à jour"
+   (ouvre le site depuis ton hébergement), puis remplace index.html en ligne.
+
+NOUVELLE VERSION DE L'APK
+Remplace le fichier apk/Cahier-Malin.apk (même nom), puis change la version et
+la taille dans Paramètres.
+
+ATTENTION
+- Le code d'accès cache seulement le panneau aux visiteurs curieux. Ce n'est pas
+  une vraie sécurité : n'y mets aucune information secrète.
+- Les captures d'écran du site montrent des chiffres : remplace-les si ce sont
+  de vraies données d'un client.
+- Les infos "fonctionne hors ligne" et "démo de 15 ventes" viennent de la
+  version 1.6 : vérifie qu'elles sont toujours vraies pour ta dernière version.
