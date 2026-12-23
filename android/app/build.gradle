@@ -1,0 +1,75 @@
+apply plugin: 'com.android.application'
+
+// Clé de signature fournie par le workflow GitHub (voir LISEZMOI.md). Absente = APK de test.
+def cmKeystore = System.getenv('CM_KEYSTORE_PATH')
+
+android {
+    namespace = "bj.cahiermalin.caisse"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "bj.cahiermalin.caisse"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // Numéro et nom de version : fournis par le workflow GitHub (sinon valeurs par défaut)
+        versionCode Integer.parseInt(System.getenv('CM_VERSION_CODE') ?: '1')
+        versionName(System.getenv('CM_VERSION_NAME') ?: '2.0.0')
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // Signature : si la clé de publication est fournie (secrets GitHub), on l'utilise ;
+    // sinon l'APK est signé avec la clé de test d'Android (installable, mais seulement pour tester).
+    signingConfigs {
+        release {
+            if (cmKeystore) {
+                storeFile file(cmKeystore)
+                storePassword System.getenv('CM_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('CM_KEY_ALIAS')
+                keyPassword System.getenv('CM_KEY_PASSWORD')
+            }
+        }
+    }
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+    buildTypes {
+        release {
+            signingConfig(cmKeystore ? signingConfigs.release : signingConfigs.debug)
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

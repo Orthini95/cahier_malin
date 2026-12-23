@@ -1,0 +1,24 @@
+/* Cahier Malin — réglages propres à chaque plateforme (iPhone, Android, installation) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+#app{min-height:100vh;min-height:100dvh}
+button,a,.card,.nav a{-webkit-touch-callout:none}
+/* iPhone : encoche et barre d'accueil */
+@supports(padding:max(0px)){
+  .nav{bottom:max(16px,calc(env(safe-area-inset-bottom) + 8px))}
+  .fab{bottom:max(98px,calc(env(safe-area-inset-bottom) + 90px))}
+  #toasts{bottom:max(104px,calc(env(safe-area-inset-bottom) + 96px))}
+  .sheet{padding-bottom:max(26px,calc(env(safe-area-inset-bottom) + 14px))}
+  .ob,.lock{padding-bottom:env(safe-area-inset-bottom)}
+}
+/* Safari iOS zoome sur les champs < 16px : on évite ça */
+@supports(-webkit-touch-callout:none){input,select,textarea{font-size:16px!important}}
+/* Respect de « réduire les animations » */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* Écrans de bureau : l'impression n'est proposée que là */
+.is-native .only-desktop{display:none!important}
+
+/* Petits écrans : un long nom de boutique est abrégé au lieu de pousser les boutons hors de l'écran */
+.top .brand{min-width:0;flex:0 1 auto}
+.top .brand>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .brand>.lg,.top .brand>svg,.top .brand>.ib,.top .tb{flex:none}

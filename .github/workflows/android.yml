@@ -1,0 +1,114 @@
+# Construit l'application Android (APK) toute seule sur les serveurs de GitHub.
+# Lancer : onglet « Actions » → « Construire l'APK Android » → bouton « Run workflow ».
+name: Construire l'APK Android
+
+on:
+  workflow_dispatch:        # bouton manuel
+  push:
+    tags: ['v*']            # ou : git tag v2.0.1 && git push --tags
+
+permissions:
+  contents: write           # nécessaire pour publier dans « Releases »
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Renseigner l'adresse du site dans l'app (pages légales, partage)
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          REPO="${GITHUB_REPOSITORY#*/}"
+          if [ "${REPO,,}" = "${OWNER}.github.io" ]; then URL="https://${OWNER}.github.io/"; else URL="https://${OWNER}.github.io/${REPO}/"; fi
+          if grep -q "siteUrl: ''" app/js/config.js; then
+            sed -i "s#siteUrl: ''#siteUrl: '${URL}'#" app/js/config.js
+          fi
+          grep -n "siteUrl" app/js/config.js
+
+      - name: Copier l'application dans le projet Android
+        run: npx cap sync android
+
+      - name: Préparer la clé de signature (si elle est fournie)
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_KEYPASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/cahier-malin.jks"
+            echo "CM_KEYSTORE_PATH=$RUNNER_TEMP/cahier-malin.jks" >> "$GITHUB_ENV"
+            echo "CM_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "CM_KEY_ALIAS=$KS_ALIAS" >> "$GITHUB_ENV"
+            echo "CM_KEY_PASSWORD=${KS_KEYPASS:-$KS_PASS}" >> "$GITHUB_ENV"
+            echo "SIGNED=yes" >> "$GITHUB_ENV"
+            echo "✔ Clé de publication trouvée : l'APK sera signé pour de bon."
+          else
+            echo "SIGNED=no" >> "$GITHUB_ENV"
+            echo "⚠ Aucune clé fournie : APK de TEST (clé temporaire). Voir LISEZMOI.md, étape « clé de signature »."
+          fi
+
+      - name: Numéro de version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "CM_VERSION_NAME=$VERSION" >> "$GITHUB_ENV"
+          echo "CM_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Compiler l'APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Compiler le bundle Google Play (AAB)
+        if: env.SIGNED == 'yes'
+        working-directory: android
+        run: ./gradlew bundleRelease --no-daemon --stacktrace
+
+      - name: Nommer les fichiers
+        run: |
+          mkdir -p dist
+          if [ "$SIGNED" = "yes" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk dist/Cahier-Malin.apk
+            cp android/app/build/outputs/bundle/release/app-release.aab dist/Cahier-Malin.aab
+          else
+            cp android/app/build/outputs/apk/release/app-release.apk dist/Cahier-Malin-TEST.apk
+          fi
+          (cd dist && sha256sum * | tee SHA256.txt)
+
+      - name: Garder les fichiers (onglet du résultat, 30 jours)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cahier-Malin-${{ env.SIGNED == 'yes' && 'signe' || 'TEST' }}
+          path: dist/*
+          retention-days: 30
+
+      - name: Publier dans « Releases » (seulement si signé)
+        if: env.SIGNED == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${VERSION}.${GITHUB_RUN_NUMBER}"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then TAG="$GITHUB_REF_NAME"; fi
+          gh release create "$TAG" dist/Cahier-Malin.apk dist/Cahier-Malin.aab dist/SHA256.txt \
+            --title "Cahier Malin ${VERSION} (build ${GITHUB_RUN_NUMBER})" \
+            --notes "Application Android Cahier Malin ${VERSION}. Téléchargez **Cahier-Malin.apk** et ouvrez-le sur votre téléphone. Le fichier .aab sert uniquement à Google Play. Empreinte SHA-256 dans SHA256.txt." \
+            --latest

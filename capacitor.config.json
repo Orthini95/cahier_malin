@@ -1,0 +1,19 @@
+{
+  "appId": "bj.cahiermalin.caisse",
+  "appName": "Cahier Malin",
+  "webDir": "app",
+  "backgroundColor": "#0F3D2E",
+  "server": { "androidScheme": "https" },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 0,
+      "backgroundColor": "#0F3D2E",
+      "showSpinner": false
+    }
+  }
+}

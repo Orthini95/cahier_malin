@@ -1,0 +1,7 @@
+# Secrets de signature : ne jamais publier
+*.jks
+*.keystore
+cle-base64.txt
+# Dépendances et résultats de construction
+node_modules/
+dist/
